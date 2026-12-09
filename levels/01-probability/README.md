@@ -14,7 +14,7 @@ All code below lives in [`qtmath/level01_probability.py`](../../qtmath/level01_p
 
 ### 1.1 Bayes' rule
 
-$$P(A \mid B) = \frac{P(B \mid A)\,P(A)}{P(B)}$$
+$$P(A \mid B) = \frac{P(B \mid A)\ P(A)}{P(B)}$$
 
 **Means.** Update a belief when new evidence arrives.
 
@@ -95,7 +95,7 @@ $$\mathrm{Var}(X) = E[X^2] - \left(E[X]\right)^2$$
 
 **Means.** How widely outcomes spread around the average.
 
-**Where it makes money.** $\mathrm{Var}(X+Y) = \mathrm{Var}\,X + \mathrm{Var}\,Y + 2\,\mathrm{Cov}(X,Y)$ is why diversification works.
+**Where it makes money.** $\mathrm{Var}(X+Y) = \mathrm{Var}\ X + \mathrm{Var}\ Y + 2\ \mathrm{Cov}(X,Y)$ is why diversification works.
 
 Worked example. Two assets, each with variance 0.04 (20% volatility), covariance 0.02 (correlation 0.5). Hold half of each.
 1. Variance of the plain sum: 0.04 + 0.04 + 2 x 0.02 = 0.12.
@@ -127,7 +127,7 @@ print(round((0.25 * variance_of_sum(0.04, 0.04, 0.02)) ** 0.5, 3))
 
 ### 1.4 Total expectation
 
-$$E[X] = E\big[\,E[X \mid Y]\,\big] = \sum_y P(Y=y)\,E[X \mid Y=y]$$
+$$E[X] = E\big[\ E[X \mid Y]\ \big] = \sum_y P(Y=y)\ E[X \mid Y=y]$$
 
 **Means.** Average over scenarios, weighted by how likely each one is.
 
@@ -164,7 +164,7 @@ print(total_expectation([0.7, 0.3], [10, -20]))
 
 ### 1.5 Key distributions
 
-$$\text{Geometric: } E = \frac{1}{p} \qquad \text{Poisson: } P(k) = \frac{\lambda^k e^{-\lambda}}{k!} \qquad \text{Normal: } 68\% \,/\, 95\% \,/\, 99.7\%$$
+$$\text{Geometric: } E = \frac{1}{p} \qquad \text{Poisson: } P(k) = \frac{\lambda^k e^{-\lambda}}{k!} \qquad \text{Normal: } 68\% \ /\  95\% \ /\  99.7\%$$
 
 **Means.** The shapes randomness usually takes.
 

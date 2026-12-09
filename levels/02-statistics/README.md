@@ -123,7 +123,7 @@ print(round(ols_beta_one_variable(x, y), 2))  # 0.6
 ### 2.4 Correlation and R²
 
 $$
-\rho = \frac{\mathrm{Cov}(X, Y)}{\sigma_X \, \sigma_Y}
+\rho = \frac{\mathrm{Cov}(X, Y)}{\sigma_X \  \sigma_Y}
 \qquad
 R^2 = 1 - \frac{SS_{res}}{SS_{tot}}
 $$
@@ -140,7 +140,7 @@ Worked example: a signal explains 1% of daily return variance, so $R^2 = 0.01$ a
 
 Corr(X, X²) = 0, yet they are not independent.
 
-1. $\mathrm{Cov}(X, X^2) = E[X^3] - E[X]\,E[X^2]$.
+1. $\mathrm{Cov}(X, X^2) = E[X^3] - E[X]\ E[X^2]$.
 2. X is symmetric around 0, so $E[X] = 0$ and $E[X^3] = 0$.
 3. So the covariance is 0, and so is the correlation.
 4. But if you know X, you know X² exactly. Correlation only sees straight-line links.

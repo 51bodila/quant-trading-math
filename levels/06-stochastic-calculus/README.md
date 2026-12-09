@@ -14,7 +14,7 @@ Code: [`qtmath/level06_stochastic_calculus.py`](../../qtmath/level06_stochastic_
 
 ### 6.1 Random walk
 
-$$S_t = S_0 + \sum_{i=1}^{t} X_i, \qquad \operatorname{Var}(S_t - S_0) = t\,\sigma^2$$
+$$S_t = S_0 + \sum_{i=1}^{t} X_i, \qquad \operatorname{Var}(S_t - S_0) = t\ \sigma^2$$
 
 **Means:** Distance grows with the square root of time, not with time.
 
@@ -41,7 +41,7 @@ print(random_walk_typical_distance(100))  # 10.0
 
 ### 6.2 Brownian motion
 
-$$W_t \sim \mathcal{N}(0,\,t), \qquad (dW)^2 = dt$$
+$$W_t \sim \mathcal{N}(0,\ t), \qquad (dW)^2 = dt$$
 
 **Means:** A continuous random walk with independent steps.
 
@@ -69,7 +69,7 @@ print(round(quadratic_variation(w), 1))  # 1.0  (sum of (dW)^2 is about t)
 
 ### 6.3 Geometric Brownian motion
 
-$$dS = \mu S\,dt + \sigma S\,dW \quad\Longrightarrow\quad S_t = S_0 \exp\!\Big(\big(\mu - \tfrac{\sigma^2}{2}\big)t + \sigma W_t\Big)$$
+$$dS = \mu S\ dt + \sigma S\ dW \quad\Longrightarrow\quad S_t = S_0 \exp\!\Big(\big(\mu - \tfrac{\sigma^2}{2}\big)t + \sigma W_t\Big)$$
 
 **Means:** The solution is S_t = S_0 · exp((μ - σ²/2)t + σW_t). Returns, not price changes, are the random part.
 
@@ -97,7 +97,7 @@ print(round(gbm_expected_price(100, 0.10, 1.0), 2))                    # 110.52
 
 ### 6.4 Itô's lemma
 
-$$df = \Big(f_t + \mu f_x + \tfrac{1}{2}\sigma^2 f_{xx}\Big)\,dt + \sigma f_x\,dW$$
+$$df = \Big(f_t + \mu f_x + \tfrac{1}{2}\sigma^2 f_{xx}\Big)\ dt + \sigma f_x\ dW$$
 
 **Means:** The chain rule for random processes, with an extra ½σ² term.
 

@@ -46,7 +46,7 @@ print(annualize_vol(0.01))       # 0.15874507866387544
 ### 5.2 Autocorrelation
 
 $$
-\rho_k = \operatorname{Corr}(r_t,\, r_{t-k})
+\rho_k = \operatorname{Corr}(r_t,\  r_{t-k})
 $$
 
 **Means:** Does today say anything about tomorrow?
@@ -79,7 +79,7 @@ print(autocorrelation(x, 1))     # -0.8333333333333334
 ### 5.3 Stationarity (ADF)
 
 $$
-\Delta y_t = \alpha + \gamma\, y_{t-1} + \sum_{i=1}^{p} \phi_i\, \Delta y_{t-i} + \varepsilon_t
+\Delta y_t = \alpha + \gamma\  y_{t-1} + \sum_{i=1}^{p} \phi_i\  \Delta y_{t-i} + \varepsilon_t
 $$
 
 **Means:** Reject $\gamma = 0$ and the series keeps returning to its mean.
@@ -124,7 +124,7 @@ $$
 
 **Where it makes money:** Pairs trading. $\lambda = -0.05$ gives a 13.9-day half-life.
 
-1. The spread follows $\Delta s_t = \lambda\, s_{t-1} + c + \varepsilon_t$.
+1. The spread follows $\Delta s_t = \lambda\  s_{t-1} + c + \varepsilon_t$.
 2. $\lambda = -0.05$ means 5% of the gap closes each day.
 3. Half-life $= -\ln 2 / \lambda = 0.6931 / 0.05 = 13.86$, about 13.9 days.
 4. Use it to choose the holding period: a 14-day half-life is not a one-day trade.
@@ -150,7 +150,7 @@ print(half_life(-0.05))          # 13.862943611198904
 ### 5.5 GARCH(1,1)
 
 $$
-\sigma_t^2 = \omega + \alpha\, \varepsilon_{t-1}^2 + \beta\, \sigma_{t-1}^2, \qquad \bar\sigma^2 = \frac{\omega}{1 - \alpha - \beta}
+\sigma_t^2 = \omega + \alpha\  \varepsilon_{t-1}^2 + \beta\  \sigma_{t-1}^2, \qquad \bar\sigma^2 = \frac{\omega}{1 - \alpha - \beta}
 $$
 
 **Means:** Volatility clusters: calm follows calm, storms follow storms.

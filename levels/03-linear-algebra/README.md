@@ -49,7 +49,7 @@ print(is_positive_semidefinite(sigma))  # True
 ### 3.2 Portfolio variance
 
 $$
-\sigma_p^2 = w^\top \Sigma \, w
+\sigma_p^2 = w^\top \Sigma \  w
 $$
 
 **Means.** Total risk of a portfolio from its weights and Σ.

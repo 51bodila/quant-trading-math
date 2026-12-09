@@ -101,7 +101,7 @@ for train, test in walk_forward_splits(10, 5, 2, purge=1):
 ### 10.3 Deflated Sharpe
 
 $$
-SR_0 = \sigma(SR)\left[(1-\gamma)\,\Phi^{-1}\!\left(1-\frac{1}{N}\right) + \gamma\,\Phi^{-1}\!\left(1-\frac{1}{Ne}\right)\right]
+SR_0 = \sigma(SR)\left[(1-\gamma)\ \Phi^{-1}\!\left(1-\frac{1}{N}\right) + \gamma\ \Phi^{-1}\!\left(1-\frac{1}{Ne}\right)\right]
 $$
 
 Here $N$ is the number of strategies tried, $\gamma \approx 0.5772$ is the Euler-Mascheroni constant and $\Phi^{-1}$ is the inverse normal CDF.

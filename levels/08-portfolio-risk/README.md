@@ -43,7 +43,7 @@ print(round(alpha(0.12, 1.5, 0.03, 0.08), 4))  # 0.015
 
 ### 8.2 Fama-French 3-factor
 
-$$R_i - r_f = \alpha + b\,\mathrm{MKT} + s\,\mathrm{SMB} + h\,\mathrm{HML} + \varepsilon$$
+$$R_i - r_f = \alpha + b\ \mathrm{MKT} + s\ \mathrm{SMB} + h\ \mathrm{HML} + \varepsilon$$
 
 **Means:** Market, size and value explain much of stock returns.
 
@@ -128,7 +128,7 @@ print(round(f, 4), round(f / 2, 4))  # 0.1 0.05
 
 ### 8.5 VaR, ES and drawdown
 
-$$\mathrm{VaR}_{95} = 1.645\,\sigma V, \qquad \mathrm{ES}_{95} = \frac{\sigma\,\varphi(1.645)}{0.05}\,V$$
+$$\mathrm{VaR}_{95} = 1.645\ \sigma V, \qquad \mathrm{ES}_{95} = \frac{\sigma\ \varphi(1.645)}{0.05}\ V$$
 
 **Means:** Loss on a bad day, and the average loss beyond it.
 

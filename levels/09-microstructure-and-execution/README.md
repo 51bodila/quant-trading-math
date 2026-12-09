@@ -43,7 +43,7 @@ print(spread_bps(99.98, 100.02))   # 4.0 (bps, up to float rounding)
 
 $$
 I = \frac{Q_{\text{bid}}}{Q_{\text{bid}} + Q_{\text{ask}}}, \qquad
-P_{w} = \frac{P_{\text{bid}}\, Q_{\text{ask}} + P_{\text{ask}}\, Q_{\text{bid}}}{Q_{\text{bid}} + Q_{\text{ask}}}
+P_{w} = \frac{P_{\text{bid}}\  Q_{\text{ask}} + P_{\text{ask}}\  Q_{\text{bid}}}{Q_{\text{bid}} + Q_{\text{ask}}}
 $$
 
 **Means:** Which side of the book is heavier.
@@ -71,7 +71,7 @@ print(weighted_mid(99.98, 100.02, 10, 30))     # 99.99
 ### 9.3 Square-root impact
 
 $$
-\frac{\Delta P}{P} \approx Y \,\sigma \sqrt{\frac{Q}{V}}
+\frac{\Delta P}{P} \approx Y \ \sigma \sqrt{\frac{Q}{V}}
 $$
 
 **Means:** Big orders move price, but less than in proportion.
@@ -128,8 +128,8 @@ print(round(implementation_shortfall("buy", 100, [100.1, 100.3], [50, 50]), 6)) 
 ### 9.5 Avellaneda-Stoikov
 
 $$
-r = s - q\,\gamma\,\sigma^{2}\,(T - t), \qquad
-\delta_{\text{bid}} + \delta_{\text{ask}} = \gamma\,\sigma^{2}\,(T - t) + \frac{2}{\gamma}\ln\!\left(1 + \frac{\gamma}{k}\right)
+r = s - q\ \gamma\ \sigma^{2}\ (T - t), \qquad
+\delta_{\text{bid}} + \delta_{\text{ask}} = \gamma\ \sigma^{2}\ (T - t) + \frac{2}{\gamma}\ln\!\left(1 + \frac{\gamma}{k}\right)
 $$
 
 **Means:** Spread = γσ²(T - t) + (2/γ) ln(1 + γ/k).

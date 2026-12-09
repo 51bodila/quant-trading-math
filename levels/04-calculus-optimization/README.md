@@ -14,7 +14,7 @@ Code lives in [`qtmath/level04_calculus_optimization.py`](../../qtmath/level04_c
 
 ### 4.1 Taylor expansion
 
-$$f(x+h) \approx f(x) + f'(x)\,h + \tfrac{1}{2} f''(x)\,h^2$$
+$$f(x+h) \approx f(x) + f'(x)\ h + \tfrac{1}{2} f''(x)\ h^2$$
 
 **Means.** Approximate any smooth function near a point.
 
@@ -42,7 +42,7 @@ print(option_pnl_taylor(0.5, 0.1, -0.02, 2.0, 1))  # 1.18
 
 ### 4.2 Gradient descent
 
-$$\theta \leftarrow \theta - \eta\,\nabla L(\theta)$$
+$$\theta \leftarrow \theta - \eta\ \nabla L(\theta)$$
 
 **Means.** Step downhill on the error, again and again.
 
@@ -66,7 +66,7 @@ print(gd_converges(1.5, 2.0), gd_converges(0.1, 2.0))  # False True
 
 ### 4.3 Lagrange multipliers
 
-$$\nabla f = \lambda\,\nabla g$$
+$$\nabla f = \lambda\ \nabla g$$
 
 **Means.** Optimize something under a constraint.
 
@@ -93,7 +93,7 @@ print(x, y, best)   # 5.0 5.0 25.0
 
 ### 4.4 Mean-variance weights
 
-$$w^* = \frac{1}{\gamma}\,\Sigma^{-1}\mu$$
+$$w^* = \frac{1}{\gamma}\ \Sigma^{-1}\mu$$
 
 **Means.** Weights grow with expected return and shrink with risk (Markowitz).
 

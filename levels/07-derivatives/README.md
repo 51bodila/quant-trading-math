@@ -14,9 +14,9 @@ All code below lives in `qtmath/level07_derivatives.py`. Example used everywhere
 
 ### 7.1 Black-Scholes
 
-$$C = S\,N(d_1) - K e^{-rT} N(d_2)$$
+$$C = S\ N(d_1) - K e^{-rT} N(d_2)$$
 
-$$d_1 = \frac{\ln(S/K) + (r + \sigma^2/2)\,T}{\sigma\sqrt{T}}, \qquad d_2 = d_1 - \sigma\sqrt{T}$$
+$$d_1 = \frac{\ln(S/K) + (r + \sigma^2/2)\ T}{\sigma\sqrt{T}}, \qquad d_2 = d_1 - \sigma\sqrt{T}$$
 
 **Means:** the fair price of a European call if the stock moves like a smooth random walk with constant volatility. $N$ is the normal CDF.
 
@@ -140,7 +140,7 @@ print(round(iv, 3))   # 0.2
 
 ### 7.5 Gamma P&L
 
-$$\text{P\&L} \approx \tfrac{1}{2}\,\Gamma\, S^2 \left(\sigma_{\text{realized}}^2 - \sigma_{\text{implied}}^2\right) dt$$
+$$\text{P\&L} \approx \tfrac{1}{2}\ \Gamma\  S^2 \left(\sigma_{\text{realized}}^2 - \sigma_{\text{implied}}^2\right) dt$$
 
 **Means:** a delta-hedged option wins when realized vol beats implied vol, and loses when it does not.
 
@@ -153,7 +153,7 @@ $$\text{P\&L} \approx \tfrac{1}{2}\,\Gamma\, S^2 \left(\sigma_{\text{realized}}^
 
 <details><summary>Show answer</summary>
 
-You lose money. Realized vol is near 0, so the formula gives $-\tfrac{1}{2}\Gamma S^2 \sigma_{\text{implied}}^2\, dt$. That is exactly the theta (time decay) you pay each day, and there are no moves to rebalance into. Long gamma pays off only when the stock moves more than the daily break-even move $S \sigma_{\text{imp}} \sqrt{dt}$ (about 1.26 here).
+You lose money. Realized vol is near 0, so the formula gives $-\tfrac{1}{2}\Gamma S^2 \sigma_{\text{implied}}^2\  dt$. That is exactly the theta (time decay) you pay each day, and there are no moves to rebalance into. Long gamma pays off only when the stock moves more than the daily break-even move $S \sigma_{\text{imp}} \sqrt{dt}$ (about 1.26 here).
 
 </details>
 
