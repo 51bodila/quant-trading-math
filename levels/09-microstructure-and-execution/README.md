@@ -134,7 +134,7 @@ $$
 
 **Means:** Spread = γσ²(T - t) + (2/γ) ln(1 + γ/k).
 
-**Where it makes money:** Market making that skews quotes to get rid of inventory. Take s = 100, q = 5 lots long, γ = 0.1, σ = 2, T - t = 1. The shift is 5 × 0.1 × 4 × 1 = 2, so r = 98. You centre your quotes on 98 instead of 100, which makes your ask more likely to be hit and your bid less likely. Spread with k = 1.5 and σ = 0.02: 0.1 × 0.0004 + 20 × ln(1.0667) = 0.00004 + 1.2908 = 1.2908.
+**Where it makes money:** Market making that skews quotes to get rid of inventory. Take s = 100, q = 5 lots long, γ = 0.1, σ = 2, T - t = 1. The shift is 5 × 0.1 × 4 × 1 = 2, so r = 98. You centre your quotes on 98 instead of 100, which makes your ask more likely to be hit and your bid less likely. Spread with k = 1.5 and the same σ = 2: 0.1 × 4 × 1 + 20 × ln(1.0667) = 0.4 + 1.2908 = 1.6908, so the quotes are 98 ± 0.8454: bid 97.155, ask 98.845.
 
 **Interview:** You are long inventory. How do you move your quotes?
 
@@ -149,9 +149,9 @@ Move both quotes down. The reservation price r falls below the mid by q γ σ² 
 from qtmath.level09_microstructure import reservation_price, optimal_spread, as_quotes
 
 print(reservation_price(100, 5, 0.1, 2, 1))        # 98.0
-print(round(optimal_spread(0.1, 0.02, 1, 1.5), 4)) # 1.2908
+print(round(optimal_spread(0.1, 2, 1, 1.5), 4))    # 1.6908
 bid, ask = as_quotes(100, 5, 0.1, 2, 1, 1.5)
-print(round(bid, 3), round(ask, 3))                # 97.155 98.845 (spread 1.6908 with sigma = 2)
+print(round(bid, 3), round(ask, 3))                # 97.155 98.845
 ```
 
 ---
