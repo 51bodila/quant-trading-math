@@ -13,7 +13,8 @@
 [![Stars](https://img.shields.io/github/stars/51bodila/quant-trading-math?style=flat-square&logo=github&color=2563eb)](https://github.com/51bodila/quant-trading-math/stargazers)
 ![Formulas](https://img.shields.io/badge/formulas-50-2563eb?style=flat-square)
 ![Functions](https://img.shields.io/badge/python_functions-148-2563eb?style=flat-square&logo=python&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-205_passing-1a7f37?style=flat-square)
+![MCP](https://img.shields.io/badge/MCP-145_tools-2563eb?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-209_passing-1a7f37?style=flat-square)
 ![Deps](https://img.shields.io/badge/deps-numpy_+_scipy-1F1E1D?style=flat-square)
 [![License](https://img.shields.io/badge/license-MIT-1F1E1D?style=flat-square)](LICENSE)
 
@@ -33,7 +34,9 @@
 - 🎯 **How interviews test it**, with the answer hidden until you click
 - 🐍 **A tested Python function** you can import into any trading system, backtester or bot
 
-Every number on the sheet is reproduced by a unit test. **205 tests, 148 functions, numpy + scipy only.**
+Every number on the sheet is reproduced by a unit test. **209 tests, 148 functions, numpy + scipy only.**
+
+🔌 **New: plug it into Claude, Cursor or Codex as an MCP server.** Your AI stops doing quant math in its head and calls 145 tested functions instead. [Set it up in 1 minute ↓](#-plug-it-into-your-ai-mcp)
 
 ## 🚀 Install
 
@@ -53,6 +56,46 @@ qm.research.expected_max_sharpe(50, 0.5)                      # 1.14   the best 
 ```
 
 Every level is also a submodule: `qm.probability`, `qm.statistics`, `qm.linear_algebra`, `qm.optimization`, `qm.time_series`, `qm.stochastic`, `qm.derivatives`, `qm.risk`, `qm.microstructure`, `qm.research`.
+
+---
+
+## 🔌 Plug it into your AI (MCP)
+
+LLMs are bad at arithmetic. Ask one for an option price or a Kelly size and it guesses. Connect this repo as an **MCP server** and Claude, Cursor or Codex calls the tested function instead: **145 tools**, one per function, each with the formula, units and an example in its description. No API keys, no extra dependencies.
+
+**1. Install** (once)
+
+```bash
+pip install git+https://github.com/51bodila/quant-trading-math
+```
+
+**2. Connect your AI**
+
+| App | How |
+|---|---|
+| **Claude Code** | `claude mcp add quant-math -- qtmath-mcp` |
+| **Codex CLI** | `codex mcp add quant-math -- qtmath-mcp` |
+| **Claude Desktop** | Settings → Developer → Edit Config, add the JSON below, restart |
+| **Cursor** | Settings → MCP → Add new MCP server, or put the JSON below in `~/.cursor/mcp.json` |
+
+```json
+{
+  "mcpServers": {
+    "quant-math": { "command": "qtmath-mcp" }
+  }
+}
+```
+
+**3. Ask in plain words**
+
+```text
+Price a 1-year at-the-money call: spot 100, strike 100, rate 5%, vol 20%. Then its delta,
+and the Kelly size for a 55% win rate at even odds.
+```
+
+The AI calls `black_scholes_call` → **10.45**, `delta` → **0.637**, `kelly_bet_fraction` → **0.10**, then explains them. Every one of those numbers is pinned by a unit test.
+
+> `qtmath-mcp` not found? Use the full path to Python instead: `"command": "python", "args": ["-m", "qtmath.mcp_server"]`.
 
 ---
 
@@ -92,6 +135,8 @@ Every level is also a submodule: `qm.probability`, `qm.statistics`, `qm.linear_a
 ## 🤖 Use it with any AI
 
 **Tutor mode.** Paste [`data/tutor-prompt.txt`](data/tutor-prompt.txt) into Grok Bot, ChatGPT, Claude or Gemini. It asks your target role, teaches one level at a time, asks each interview question and grades your answer.
+
+**MCP mode.** The best option for Claude, Cursor and Codex: [connect the MCP server](#-plug-it-into-your-ai-mcp) and every number comes from a tested function.
 
 **Agent mode.** Give your coding agent the skill in [`skills/quant-trading-math/SKILL.md`](skills/quant-trading-math/SKILL.md). It tells the agent to stop doing the arithmetic in its head and call the tested `qtmath` function instead, and which level answers which question. Or send this one message:
 

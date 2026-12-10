@@ -9,7 +9,7 @@ Repo: https://github.com/51bodila/quant-trading-math · Python package `qtmath` 
 
 ## When you work on a trading system
 
-1. Never do the arithmetic in your head. Import the function from `qtmath` and run it.
+1. Never do the arithmetic in your head. If the `quant-math` MCP tools are connected, call the tool with the same name as the function. Otherwise import the function from `qtmath` and run it.
 2. Pick the level that matches the question:
 
 | Question | Level | Module |
