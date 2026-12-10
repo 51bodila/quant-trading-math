@@ -128,3 +128,36 @@ def test_breakeven_move_and_invalid():
         gamma_pnl(0.02, 100, -0.1, 0.2, 0.01)
     with pytest.raises(ValueError):
         breakeven_move(-0.2, 100, 0.01)
+
+
+def test_implied_vol_above_500_percent_roundtrips():
+    p = black_scholes_call(100, 150, 0.0, 6.0, 0.02)
+    assert implied_vol(p, 100, 150, 0.0, 0.02) == pytest.approx(6.0, abs=1e-6)
+    pp = black_scholes_put(100, 60, 0.0, 8.0, 0.02)
+    assert implied_vol(pp, 100, 60, 0.0, 0.02, kind="put") == pytest.approx(8.0, abs=1e-6)
+
+
+def test_dividend_yield_q_zero_matches_old_and_known_value():
+    assert black_scholes_call(100, 100, 0.05, 0.2, 1, q=0.0) == black_scholes_call(100, 100, 0.05, 0.2, 1)
+    assert delta(100, 100, 0.05, 0.2, 1, q=0.0) == delta(100, 100, 0.05, 0.2, 1)
+    assert black_scholes_call(100, 100, 0.05, 0.2, 1, q=0.03) == pytest.approx(8.6525, abs=1e-3)
+    assert black_scholes_put(100, 100, 0.05, 0.2, 1, q=0.03) == pytest.approx(6.7309, abs=1e-3)
+
+
+def test_dividend_yield_parity_greeks_and_iv():
+    q, r, T = 0.03, 0.05, 1.0
+    c = black_scholes_call(100, 100, r, 0.2, T, q=q)
+    p = black_scholes_put(100, 100, r, 0.2, T, q=q)
+    assert c - p == pytest.approx(100 * math.exp(-q * T) - 100 * math.exp(-r * T))
+    h = 1e-4
+    up = black_scholes_call(100 + h, 100, r, 0.2, T, q=q)
+    dn = black_scholes_call(100 - h, 100, r, 0.2, T, q=q)
+    assert delta(100, 100, r, 0.2, T, q=q) == pytest.approx((up - dn) / (2 * h), rel=1e-5)
+    assert gamma(100, 100, r, 0.2, T, q=q) == pytest.approx((up - 2 * c + dn) / h**2, rel=1e-3)
+    v = (black_scholes_call(100, 100, r, 0.2 + 1e-5, T, q=q) - black_scholes_call(100, 100, r, 0.2 - 1e-5, T, q=q)) / 2e-5
+    assert vega(100, 100, r, 0.2, T, q=q) == pytest.approx(v, rel=1e-5)
+    dt = 1e-5
+    th = (black_scholes_call(100, 100, r, 0.2, T - dt, q=q) - black_scholes_call(100, 100, r, 0.2, T + dt, q=q)) / (2 * dt)
+    assert theta(100, 100, r, 0.2, T, q=q) == pytest.approx(th, rel=1e-4)
+    assert implied_vol(c, 100, 100, r, T, q=q) == pytest.approx(0.2, abs=1e-8)
+    assert implied_vol(p, 100, 100, r, T, kind="put", q=q) == pytest.approx(0.2, abs=1e-8)

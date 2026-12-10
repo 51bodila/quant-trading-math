@@ -22,6 +22,8 @@ __all__ = [
     "acf",
     "adf_statistic",
     "adf_test",
+    "mackinnon_coint_crit",
+    "coint_test",
     "hedge_ratio",
     "spread",
     "mean_reversion_speed",
@@ -224,6 +226,55 @@ def spread(price_a, price_b, beta: float | None = None) -> np.ndarray:
     return la - beta * lb
 
 
+# MacKinnon (2010) response surface, Engle-Granger with N=2 variables and a
+# constant: crit(T) = b0 + b1/T + b2/T^2 + b3/T^3  (same table as statsmodels).
+_COINT_CRIT_2 = {
+    "1%": (-3.89644, -10.9519, -22.527, 0.0),
+    "5%": (-3.33613, -6.1101, -6.823, 0.0),
+    "10%": (-3.04445, -4.2412, -2.720, 0.0),
+}
+
+
+def mackinnon_coint_crit(n_obs: int) -> Dict[str, float]:
+    """MacKinnon (2010) finite-sample critical values for Engle-Granger, 2 variables, constant.
+
+    Plain ADF values (-2.86 at 5%) are far too lenient for an OLS-fitted spread,
+    because OLS picks the beta that makes the residual look as stationary as possible.
+
+    >>> c = mackinnon_coint_crit(100); round(c["5%"], 2)
+    -3.4
+    >>> round(mackinnon_coint_crit(10**6)["5%"], 2)
+    -3.34
+    """
+    if n_obs < 10:
+        raise ValueError("n_obs must be at least 10")
+    T = float(n_obs)
+    return {k: float(b[0] + b[1] / T + b[2] / T ** 2 + b[3] / T ** 3)
+            for k, b in _COINT_CRIT_2.items()}
+
+
+def coint_test(log_a, log_b, lags: int = 0) -> Dict[str, object]:
+    """Engle-Granger cointegration test: OLS ln A = c + beta ln B, then ADF on the residual
+    judged against MacKinnon cointegration critical values (not ordinary ADF ones).
+
+    Returns dict: stat, crit (1%, 5%, 10%), beta, cointegrated_5pct (bool).
+
+    >>> rng = np.random.default_rng(3); b = np.cumsum(rng.normal(size=500))
+    >>> coint_test(b + rng.normal(size=500), b)["cointegrated_5pct"]
+    True
+    """
+    a = _arr(log_a, "log_a", 10)
+    b = _arr(log_b, "log_b", 10)
+    if a.size != b.size:
+        raise ValueError("series must have equal length")
+    beta, c = hedge_ratio(a, b)
+    resid = a - beta * b - c
+    stat = adf_statistic(resid, lags)
+    crit = mackinnon_coint_crit(a.size)
+    return {"stat": stat, "crit": crit, "beta": beta,
+            "cointegrated_5pct": bool(stat < crit["5%"])}
+
+
 def mean_reversion_speed(s) -> float:
     """lambda from  ds_t = lambda * s_{t-1} + c + e_t  (OLS). Negative means reverting.
 
@@ -240,27 +291,40 @@ def mean_reversion_speed(s) -> float:
 
 
 def half_life(lam: float) -> float:
-    """Half-life = -ln 2 / lambda, for lambda < 0.
+    """Half-life in bars of a spread with ds_t = lambda * s_{t-1} + e_t.
+
+    Discrete truth: s_t = (1 + lambda) s_{t-1}, so the half-life is
+    -ln 2 / ln(1 + lambda) for -1 < lambda < 0. The continuous-time shortcut
+    -ln 2 / lambda is only close for small lambda (a series halving every bar,
+    lambda = -0.5, has half-life exactly 1, not 1.386).
+    For -2 < lambda <= -1 the spread flips sign each bar while shrinking; the
+    half-life is then that of its amplitude, ln 2 / -ln|1 + lambda| (0 at
+    lambda = -1). lambda >= 0 or lambda <= -2 is not mean-reverting: ValueError.
 
     >>> round(half_life(-0.05), 1)
-    13.9
+    13.5
+    >>> half_life(-0.5)
+    1.0
     """
     if not lam < 0:
         raise ValueError("lambda must be negative for a mean-reverting spread")
-    return -math.log(2.0) / lam
+    if lam <= -2:
+        raise ValueError("lambda must be > -2 for a mean-reverting spread")
+    if lam == -1:
+        return 0.0
+    return math.log(2.0) / -math.log(abs(1.0 + lam))
 
 
 def half_life_from_series(s) -> float:
     """Estimate lambda from the spread, then return its half-life (inf if not reverting).
 
     >>> round(half_life_from_series(0.9 ** np.arange(50)), 1)
-    6.9
+    6.6
     """
     lam = mean_reversion_speed(s)
-    return half_life(lam) if lam < 0 else math.inf
+    return half_life(lam) if -2 < lam < 0 else math.inf
 
 
-# ---------------------------------------------------------------- 5.5
 def _check_garch(omega: float, alpha: float, beta: float) -> None:
     if omega <= 0 or alpha < 0 or beta < 0:
         raise ValueError("need omega > 0, alpha >= 0, beta >= 0")

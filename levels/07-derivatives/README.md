@@ -30,7 +30,7 @@ $$d_1 = \frac{\ln(S/K) + (r + \sigma^2/2)\ T}{\sigma\sqrt{T}}, \qquad d_2 = d_1 
 
 <details><summary>Show answer</summary>
 
-Assumptions: constant volatility, constant rate, log-normal returns (no jumps), continuous trading with no costs, no dividends, no arbitrage, European exercise.
+Assumptions: constant volatility, constant rate, log-normal returns (no jumps), continuous trading with no costs, no dividends by default (pass `q=` for a continuous dividend yield, Merton), no arbitrage, European exercise.
 The first to fail are constant volatility (the smile, see 7.4) and no jumps (gaps on news and crashes). Costs and discrete hedging also bite in practice. Short-dated out-of-the-money options show the failure most.
 
 </details>

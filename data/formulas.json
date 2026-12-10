@@ -282,9 +282,9 @@
   "tools": "statsmodels, arch",
   "id": "5.4",
   "formula_name": "Cointegration and half-life",
-  "formula": "s = ln A - β ln B · half-life = -ln 2 / λ",
+  "formula": "s = ln A - β ln B · half-life = -ln 2 / ln(1 + λ)",
   "means": "Two prices tied together, and how fast their gap closes.",
-  "pays": "Pairs trading. λ = -0.05 gives a 13.9-day half-life.",
+  "pays": "Pairs trading. λ = -0.05 gives a 13.5-day half-life.",
   "interview": "Correlation vs cointegration: explain the difference."
  },
  {

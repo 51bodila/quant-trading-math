@@ -3,7 +3,7 @@
 Run it with ``qtmath-mcp`` (or ``python -m qtmath.mcp_server``). It speaks the
 Model Context Protocol over stdio and has no dependencies beyond qtmath itself.
 
-Every public function from the ten level modules becomes one tool. The tool's
+Every public function from the ten level modules (and ``check_strategy``) becomes one tool. The tool's
 description is the function's docstring, and its input schema comes from the
 signature, so the AI sees the same formula, units and examples a human does.
 Functions that take a Python callable (``gradient_descent``, ``jensen_gap``)
@@ -23,6 +23,7 @@ from typing import Any, Callable
 import numpy as np
 
 from . import (
+    check,
     level01_probability,
     level02_statistics,
     level03_linear_algebra,
@@ -37,7 +38,7 @@ from . import (
 
 PROTOCOL_VERSION = "2025-06-18"
 SERVER_NAME = "quant-trading-math"
-SERVER_VERSION = "1.1.0"
+SERVER_VERSION = "1.2.0"
 
 LEVELS = [
     (1, "Probability", level01_probability),
@@ -50,6 +51,7 @@ LEVELS = [
     (8, "Portfolio and risk", level08_portfolio_risk),
     (9, "Microstructure and execution", level09_microstructure),
     (10, "Research and ML", level10_research_ml),
+    (11, "Check my strategy", check),
 ]
 
 
@@ -113,7 +115,7 @@ def build_tools() -> dict[str, dict]:
     tools: dict[str, dict] = {}
     for number, title, module in LEVELS:
         for name, fn in inspect.getmembers(module, inspect.isfunction):
-            if name.startswith("_") or fn.__module__ != module.__name__ or _accepts_callable(fn):
+            if name.startswith("_") or fn.__module__ != module.__name__ or _accepts_callable(fn) or name == "main":
                 continue
             doc = inspect.getdoc(fn) or ""
             docs = _arg_docs("\n" + (fn.__doc__ or ""))

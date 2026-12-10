@@ -131,7 +131,7 @@ from qtmath.level10_research_ml import expected_max_sharpe, deflated_sharpe_rati
 
 print(round(expected_max_sharpe(50, 0.5), 2))    # 1.14
 print(round(expected_max_sharpe(100, 0.5), 2))   # 1.27
-# probability the best of 100 tries is real, if its per-period Sharpe is 0.3 over 250 bars
+# probability that a per-period Sharpe of 0.3 over 250 bars beats the expected best of 100 unskilled tries (significance after multiple testing, not proof it is real)
 print(round(deflated_sharpe_ratio(0.3, 100, 0.1, 250), 3))  # 0.766
 ```
 
@@ -210,6 +210,10 @@ print(p.round(3))                            # [[0.923 0.077] [0.    1.   ]]
 ```
 
 ---
+
+## Apply it to your own strategy
+
+Deflated Sharpe (10.3) together with the Sharpe t-stat (2.2) and the drawdown and Kelly formulas (8.4, 8.5) are combined in one command: `qtmath-check my_returns.csv --trials 20`. It also reports the **minimum track record length** (Bailey and López de Prado, 2012): how many observations you need before a Sharpe this size is significant. See [the worked example](../../examples/check_my_strategy.md).
 
 ## Practice with AI
 

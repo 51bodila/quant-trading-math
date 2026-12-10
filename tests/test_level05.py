@@ -5,7 +5,7 @@ import pytest
 
 from qtmath.level05_time_series import (
     log_returns, simple_returns, annualize_vol, deannualize_vol,
-    autocorrelation, acf, adf_statistic, adf_test, hedge_ratio, spread,
+    autocorrelation, acf, adf_statistic, adf_test, coint_test, mackinnon_coint_crit, hedge_ratio, spread,
     mean_reversion_speed, half_life, half_life_from_series,
     garch_variance_path, garch_next_variance, garch_long_run_variance,
     garch_forecast, garch_neg_loglik,
@@ -101,9 +101,25 @@ def test_adf_invalid():
         adf_statistic(np.arange(20.0), lags=-1)
 
 
-# 5.4 sheet: lambda = -0.05 gives 13.9-day half-life
+# 5.4 sheet: lambda = -0.05 gives a 13.5-day half-life (discrete, -ln2/ln(1+lambda))
 def test_half_life_sheet():
-    assert half_life(-0.05) == pytest.approx(13.9, abs=0.05)
+    assert half_life(-0.05) == pytest.approx(13.51, abs=0.01)
+
+
+def test_half_life_halving_each_bar_is_one():
+    assert half_life(-0.5) == pytest.approx(1.0)
+    s = 0.5 ** np.arange(40)
+    assert half_life_from_series(s) == pytest.approx(1.0, abs=0.02)
+
+
+def test_half_life_oscillating_and_bounds():
+    # lambda = -1.5: s flips sign, amplitude shrinks by 0.5 per bar
+    assert half_life(-1.5) == pytest.approx(1.0)
+    assert half_life(-1.0) == 0.0
+    with pytest.raises(ValueError):
+        half_life(-2.0)
+    with pytest.raises(ValueError):
+        half_life(-2.5)
 
 
 def test_half_life_invalid():
@@ -120,7 +136,7 @@ def test_half_life_recovered_from_ou():
     for t in range(1, s.size):
         s[t] = s[t - 1] + lam * s[t - 1] + rng.normal(0, 0.1)
     assert mean_reversion_speed(s) == pytest.approx(lam, abs=0.01)
-    assert half_life_from_series(s) == pytest.approx(13.9, rel=0.25)
+    assert half_life_from_series(s) == pytest.approx(13.5, rel=0.25)
 
 
 def test_random_walk_not_reverting_flag():
@@ -139,6 +155,7 @@ def test_cointegrated_pair_spread():
     assert beta == pytest.approx(1.5, abs=0.05)
     s = spread(np.exp(la), np.exp(lb))
     assert adf_test(s)["stationary_5pct"]
+    assert coint_test(la, lb)["cointegrated_5pct"]
 
 
 def test_spread_invalid():
@@ -198,3 +215,28 @@ def test_garch_fit_recovers_params():
     res = minimize(lambda p: garch_neg_loglik(p, r), [0.1, 0.05, 0.8],
                    bounds=[(1e-6, 1), (0, 0.5), (0, 0.999)], method="L-BFGS-B")
     assert res.x[1] + res.x[2] == pytest.approx(a + b, abs=0.05)
+
+
+def test_mackinnon_coint_crit_values():
+    c = mackinnon_coint_crit(10**7)
+    assert c["1%"] == pytest.approx(-3.896, abs=0.002)
+    assert c["5%"] == pytest.approx(-3.336, abs=0.002)
+    assert c["10%"] == pytest.approx(-3.044, abs=0.002)
+    # stricter than plain ADF, and stricter in small samples
+    assert mackinnon_coint_crit(100)["5%"] < -2.86
+    assert mackinnon_coint_crit(50)["5%"] < mackinnon_coint_crit(500)["5%"]
+    with pytest.raises(ValueError):
+        mackinnon_coint_crit(5)
+
+
+def test_independent_random_walks_flagged_near_5pct():
+    rng = np.random.default_rng(2024)
+    n_pairs, flagged, naive = 300, 0, 0
+    for _ in range(n_pairs):
+        a = np.cumsum(rng.normal(size=250))
+        b = np.cumsum(rng.normal(size=250))
+        flagged += coint_test(a, b)["cointegrated_5pct"]
+        beta, c = hedge_ratio(a, b)
+        naive += adf_test(a - beta * b - c)["stationary_5pct"]
+    assert 0.02 <= flagged / n_pairs <= 0.09
+    assert naive / n_pairs > 0.15  # ordinary ADF on a fitted spread is badly oversized

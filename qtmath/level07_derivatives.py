@@ -40,43 +40,45 @@ def _check(S, K, T, sigma):
     return S, K, T, sigma
 
 
-def d1_d2(S, K, r, sigma, T):
+def d1_d2(S, K, r, sigma, T, q=0.0):
     """Black-Scholes d1 and d2.
 
-    d1 = [ln(S/K) + (r + sigma^2/2) T] / (sigma sqrt(T)), d2 = d1 - sigma sqrt(T).
+    d1 = [ln(S/K) + (r - q + sigma^2/2) T] / (sigma sqrt(T)), d2 = d1 - sigma sqrt(T).
+    q is a continuous dividend yield (Merton), default 0.
 
     >>> round(float(d1_d2(100, 100, 0.05, 0.2, 1)[0]), 2)
     0.35
     """
     S, K, T, sigma = _check(S, K, T, sigma)
-    r = np.asarray(r, dtype=float)
+    r = np.asarray(r, dtype=float) - np.asarray(q, dtype=float)
     d1 = (np.log(S / K) + (r + 0.5 * sigma**2) * T) / (sigma * np.sqrt(T))
     return d1, d1 - sigma * np.sqrt(T)
 
 
-def black_scholes_call(S, K, r, sigma, T):
-    """European call price, C = S N(d1) - K exp(-rT) N(d2).
+def black_scholes_call(S, K, r, sigma, T, q=0.0):
+    """European call price, C = S e^(-qT) N(d1) - K e^(-rT) N(d2).
+    q is a continuous dividend yield (Merton), default 0.
 
     Args: spot S, strike K, rate r, volatility sigma (annual), time T (years).
 
     >>> round(float(black_scholes_call(100, 100, 0.05, 0.2, 1)), 2)
     10.45
     """
-    d1, d2 = d1_d2(S, K, r, sigma, T)
+    d1, d2 = d1_d2(S, K, r, sigma, T, q)
     S, K, T, _ = _check(S, K, T, sigma)
-    out = S * norm.cdf(d1) - K * np.exp(-np.asarray(r) * T) * norm.cdf(d2)
+    out = S * np.exp(-np.asarray(q, float) * T) * norm.cdf(d1) - K * np.exp(-np.asarray(r) * T) * norm.cdf(d2)
     return float(out) if np.ndim(out) == 0 else out
 
 
-def black_scholes_put(S, K, r, sigma, T):
-    """European put price, P = K exp(-rT) N(-d2) - S N(-d1).
+def black_scholes_put(S, K, r, sigma, T, q=0.0):
+    """European put price, P = K exp(-rT) N(-d2) - S e^(-qT) N(-d1) (q = dividend yield, default 0).
 
     >>> round(float(black_scholes_put(100, 100, 0.05, 0.2, 1)), 2)
     5.57
     """
-    d1, d2 = d1_d2(S, K, r, sigma, T)
+    d1, d2 = d1_d2(S, K, r, sigma, T, q)
     S, K, T, _ = _check(S, K, T, sigma)
-    out = K * np.exp(-np.asarray(r) * T) * norm.cdf(-d2) - S * norm.cdf(-d1)
+    out = K * np.exp(-np.asarray(r) * T) * norm.cdf(-d2) - S * np.exp(-np.asarray(q, float) * T) * norm.cdf(-d1)
     return float(out) if np.ndim(out) == 0 else out
 
 
@@ -119,72 +121,75 @@ def parity_gap(call, put, S, K, r, T):
     return float(out) if np.ndim(out) == 0 else out
 
 
-def delta(S, K, r, sigma, T, kind: str = "call"):
-    """Delta, dV/dS. Call: N(d1). Put: N(d1) - 1.
+def delta(S, K, r, sigma, T, kind: str = "call", q=0.0):
+    """Delta, dV/dS. Call: e^(-qT) N(d1). Put: e^(-qT) (N(d1) - 1).
 
     >>> round(float(delta(100, 100, 0.05, 0.2, 1)), 2)
     0.64
     """
-    d1, _ = d1_d2(S, K, r, sigma, T)
+    d1, _ = d1_d2(S, K, r, sigma, T, q)
+    eq = np.exp(-np.asarray(q, float) * np.asarray(T, float))
     if kind == "call":
-        out = norm.cdf(d1)
+        out = eq * norm.cdf(d1)
     elif kind == "put":
-        out = norm.cdf(d1) - 1.0
+        out = eq * (norm.cdf(d1) - 1.0)
     else:
         raise ValueError("kind must be 'call' or 'put'")
     return float(out) if np.ndim(out) == 0 else out
 
 
-def gamma(S, K, r, sigma, T):
+def gamma(S, K, r, sigma, T, q=0.0):
     """Gamma, d2V/dS2 = pdf(d1) / (S sigma sqrt(T)). Same for call and put.
 
     >>> round(float(gamma(100, 100, 0.05, 0.2, 1)), 4)
     0.0188
     """
-    d1, _ = d1_d2(S, K, r, sigma, T)
+    d1, _ = d1_d2(S, K, r, sigma, T, q)
     S, K, T, sigma = _check(S, K, T, sigma)
-    out = norm.pdf(d1) / (S * sigma * np.sqrt(T))
+    out = np.exp(-np.asarray(q, float) * T) * norm.pdf(d1) / (S * sigma * np.sqrt(T))
     return float(out) if np.ndim(out) == 0 else out
 
 
-def vega(S, K, r, sigma, T):
+def vega(S, K, r, sigma, T, q=0.0):
     """Vega, dV/dsigma = S pdf(d1) sqrt(T), per 1.00 of vol (divide by 100 for 1 vol point).
 
     >>> round(float(vega(100, 100, 0.05, 0.2, 1)), 2)
     37.52
     """
-    d1, _ = d1_d2(S, K, r, sigma, T)
+    d1, _ = d1_d2(S, K, r, sigma, T, q)
     S, K, T, _ = _check(S, K, T, sigma)
-    out = S * norm.pdf(d1) * np.sqrt(T)
+    out = S * np.exp(-np.asarray(q, float) * T) * norm.pdf(d1) * np.sqrt(T)
     return float(out) if np.ndim(out) == 0 else out
 
 
-def theta(S, K, r, sigma, T, kind: str = "call"):
+def theta(S, K, r, sigma, T, kind: str = "call", q=0.0):
     """Theta, dV/dt per year (negative for long options; divide by 365 for per day).
 
     >>> round(float(theta(100, 100, 0.05, 0.2, 1)), 2)
     -6.41
     """
-    d1, d2 = d1_d2(S, K, r, sigma, T)
+    d1, d2 = d1_d2(S, K, r, sigma, T, q)
     S, K, T, sigma = _check(S, K, T, sigma)
     r = np.asarray(r, float)
-    decay = -S * norm.pdf(d1) * sigma / (2 * np.sqrt(T))
+    q = np.asarray(q, float)
+    Sq = S * np.exp(-q * T)
+    decay = -Sq * norm.pdf(d1) * sigma / (2 * np.sqrt(T))
     if kind == "call":
-        out = decay - r * K * np.exp(-r * T) * norm.cdf(d2)
+        out = decay - r * K * np.exp(-r * T) * norm.cdf(d2) + q * Sq * norm.cdf(d1)
     elif kind == "put":
-        out = decay + r * K * np.exp(-r * T) * norm.cdf(-d2)
+        out = decay + r * K * np.exp(-r * T) * norm.cdf(-d2) - q * Sq * norm.cdf(-d1)
     else:
         raise ValueError("kind must be 'call' or 'put'")
     return float(out) if np.ndim(out) == 0 else out
 
 
-def rho(S, K, r, sigma, T, kind: str = "call"):
+def rho(S, K, r, sigma, T, kind: str = "call", q=0.0):
     """Rho, dV/dr per 1.00 of rate.
 
     >>> round(float(rho(100, 100, 0.05, 0.2, 1)), 2)
     53.23
     """
-    _, d2 = d1_d2(S, K, r, sigma, T)
+    _, d2 = d1_d2(S, K, r, sigma, T, q)
     S, K, T, _ = _check(S, K, T, sigma)
     disc = K * T * np.exp(-np.asarray(r, float) * T)
     if kind == "call":
@@ -196,10 +201,13 @@ def rho(S, K, r, sigma, T, kind: str = "call"):
     return float(out) if np.ndim(out) == 0 else out
 
 
-def implied_vol(price, S, K, r, T, kind: str = "call", lo: float = 1e-6, hi: float = 5.0) -> float:
+def implied_vol(price, S, K, r, T, kind: str = "call", lo: float = 1e-6, hi: float = 5.0, q: float = 0.0) -> float:
     """Implied volatility: the sigma with BS(sigma) = market price (Brent root find).
 
     Raises ValueError if the price is outside no-arbitrage bounds.
+    If the root lies above ``hi`` the upper bracket is doubled (up to a vol of
+    1000, i.e. 100000%), so very high vols such as 6.0 round-trip.
+    ``q`` is the continuous dividend yield (default 0).
 
     >>> round(implied_vol(10.4506, 100, 100, 0.05, 1), 3)
     0.2
@@ -210,11 +218,14 @@ def implied_vol(price, S, K, r, T, kind: str = "call", lo: float = 1e-6, hi: flo
         raise ValueError("S, K, T must be positive")
     f = black_scholes_call if kind == "call" else black_scholes_put
     disc = K * math.exp(-r * T)
-    lower = max(S - disc, 0.0) if kind == "call" else max(disc - S, 0.0)
-    upper = S if kind == "call" else disc
+    Sq = S * math.exp(-q * T)
+    lower = max(Sq - disc, 0.0) if kind == "call" else max(disc - Sq, 0.0)
+    upper = Sq if kind == "call" else disc
     if not (lower < price < upper):
         raise ValueError("price outside no-arbitrage bounds")
-    g = lambda s: f(S, K, r, s, T) - price  # noqa: E731
+    g = lambda s: f(S, K, r, s, T, q) - price  # noqa: E731
+    while g(hi) < 0 and hi < 1000.0:
+        hi *= 2.0
     if g(lo) > 0 or g(hi) < 0:
         raise ValueError("no implied vol in [lo, hi]")
     return float(brentq(g, lo, hi, xtol=1e-12))

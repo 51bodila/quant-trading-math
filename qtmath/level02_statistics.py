@@ -118,6 +118,44 @@ def sharpe_t_stat(sharpe: ArrayLike, periods: ArrayLike) -> Union[float, np.ndar
     return float(out) if out.ndim == 0 else out
 
 
+def sharpe_t_stat_autocorr(returns: ArrayLike, max_lag: int | None = None) -> float:
+    """Sharpe t-stat with Lo (2002) autocorrelation-adjusted standard error.
+
+    Lo's iid standard error ignores serial correlation, which inflates t for
+    trending (positively autocorrelated) returns. Here
+    t = SR * sqrt(T) / eta, eta = sqrt(1 + 2 * sum_{k=1..q} (1 - k/(q+1)) rho_k),
+    with sample autocorrelations rho_k and Bartlett weights (keeps eta positive).
+    Positive autocorrelation gives eta > 1 and a smaller t than ``sharpe_t_stat``.
+    SR is per period (mean / sample std).
+
+    Args:
+        returns: per-period returns.
+        max_lag: q, number of autocorrelation lags (default int(T ** (1/3))).
+
+    >>> r = 0.01 + 0.02 * np.sin(np.arange(60) / 3.0)  # smooth, trending returns
+    >>> sharpe_t_stat_autocorr(r) < sharpe_t_stat(r.mean() / r.std(ddof=1), r.size)
+    True
+    """
+    r = np.asarray(returns, dtype=float).ravel()
+    T = r.size
+    if T < 3:
+        raise ValueError("need at least 3 returns")
+    sd = r.std(ddof=1)
+    if sd == 0:
+        raise ValueError("returns have zero variance")
+    q = int(T ** (1.0 / 3.0)) if max_lag is None else int(max_lag)
+    if q < 0 or q >= T:
+        raise ValueError("max_lag must be in [0, T-1]")
+    d = r - r.mean()
+    denom = float(d @ d)
+    acc = 0.0
+    for k in range(1, q + 1):
+        rho = float(d[k:] @ d[:-k]) / denom
+        acc += (1.0 - k / (q + 1.0)) * rho
+    eta = math.sqrt(max(1.0 + 2.0 * acc, 1e-12))
+    return float(r.mean() / sd * math.sqrt(T) / eta)
+
+
 def sharpe_p_value(sharpe: float, periods: float, two_sided: bool = True) -> float:
     """Normal-approximation p-value for a Sharpe t-stat.
 

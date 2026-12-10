@@ -178,7 +178,11 @@ def probabilistic_sharpe_ratio(sr: float, sr_benchmark: float, n_obs: int,
 
 def deflated_sharpe_ratio(sr: float, n_trials: int, sr_std: float, n_obs: int,
                           skew: float = 0.0, kurtosis: float = 3.0) -> float:
-    """Probability the best of ``n_trials`` is real: PSR against SR0 as the benchmark.
+    """Probability that the observed Sharpe ``sr`` beats the expected maximum Sharpe of
+    ``n_trials`` unskilled trials (PSR with SR0 = expected_max_sharpe as benchmark).
+
+    This is significance after multiple testing. It does not prove the best
+    strategy is real, only that it is unlikely to be the lucky winner of n_trials.
 
     >>> deflated_sharpe_ratio(0.5, 1, 0.1, 100) > 0.99
     True

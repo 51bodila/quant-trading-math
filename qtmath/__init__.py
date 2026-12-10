@@ -45,4 +45,4 @@ from .level09_microstructure import spread_bps, book_imbalance, sqrt_impact, imp
 kelly_fraction = kelly_bet_fraction
 """Alias of :func:`kelly_bet_fraction`: f* = (b*p - q) / b."""
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"

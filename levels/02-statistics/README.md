@@ -78,6 +78,8 @@ print(sharpe_t_stat(0.2, 36))  # 1.2
 print(sharpe_t_stat(1.0, 4))   # 2.0
 ```
 
+For autocorrelated returns use `sharpe_t_stat_autocorr(returns)` (Lo 2002): trending returns give a smaller t.
+
 ### 2.3 OLS regression
 
 $$

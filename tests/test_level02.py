@@ -7,7 +7,7 @@ from qtmath.level02_statistics import (
     bonferroni_alpha, correlation, expected_false_wins, ols_beta,
     ols_beta_one_variable, ols_fit, periods_for_t_stat,
     prob_at_least_one_false_win, r_squared, required_sample_size,
-    sample_standard_error, sharpe_p_value, sharpe_t_stat, standard_error,
+    sample_standard_error, sharpe_p_value, sharpe_t_stat, sharpe_t_stat_autocorr, standard_error,
     tests_for_false_win_prob as n_tests_for_prob,
 )
 
@@ -150,3 +150,24 @@ def test_multiple_testing_edges_and_fix():
         prob_at_least_one_false_win(5, 1.5)
     with pytest.raises(ValueError):
         bonferroni_alpha(0.05, 0)
+
+
+def test_sharpe_t_stat_autocorr():
+    rng = np.random.default_rng(0)
+    # iid: close to the plain formula
+    r = rng.normal(0.1, 1.0, 2000)
+    plain = sharpe_t_stat(r.mean() / r.std(ddof=1), r.size)
+    assert sharpe_t_stat_autocorr(r) == pytest.approx(plain, rel=0.15)
+    # positively autocorrelated (AR(1), phi=0.6): smaller t
+    e = rng.normal(0.0, 1.0, 2000)
+    x = np.zeros(2000)
+    for t in range(1, 2000):
+        x[t] = 0.6 * x[t - 1] + e[t]
+    x += 0.1
+    plain = sharpe_t_stat(x.mean() / x.std(ddof=1), x.size)
+    assert sharpe_t_stat_autocorr(x) < 0.8 * plain
+    assert sharpe_t_stat_autocorr(x, max_lag=0) == pytest.approx(plain)
+    with pytest.raises(ValueError):
+        sharpe_t_stat_autocorr([0.01, 0.01, 0.01])
+    with pytest.raises(ValueError):
+        sharpe_t_stat_autocorr([0.1, 0.2])

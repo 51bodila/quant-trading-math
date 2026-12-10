@@ -117,16 +117,17 @@ print(adf_test(returns)["stationary_5pct"])   # True
 ### 5.4 Cointegration and half-life
 
 $$
-s_t = \ln A_t - \beta \ln B_t, \qquad t_{1/2} = -\frac{\ln 2}{\lambda}
+s_t = \ln A_t - \beta \ln B_t, \qquad t_{1/2} = -\frac{\ln 2}{\ln(1+\lambda)}
 $$
 
 **Means:** Two prices tied together, and how fast their gap closes.
 
-**Where it makes money:** Pairs trading. $\lambda = -0.05$ gives a 13.9-day half-life.
+**Where it makes money:** Pairs trading. $\lambda = -0.05$ gives a 13.5-day half-life.
 
 1. The spread follows $\Delta s_t = \lambda\  s_{t-1} + c + \varepsilon_t$.
 2. $\lambda = -0.05$ means 5% of the gap closes each day.
-3. Half-life $= -\ln 2 / \lambda = 0.6931 / 0.05 = 13.86$, about 13.9 days.
+3. The gap shrinks by a factor $(1+\lambda) = 0.95$ per day, so half-life $= -\ln 2 / \ln(1+\lambda) = 0.6931 / 0.0513 = 13.51$, about 13.5 days. (The shortcut $-\ln 2/\lambda = 13.9$ is the continuous-time approximation and overstates it; a gap that halves every day, $\lambda=-0.5$, has half-life exactly 1.) For $-2<\lambda\le-1$ the spread flips sign each day while shrinking; the half-life is that of its amplitude. $\lambda\ge0$ or $\lambda\le-2$ is not mean-reverting.
+   Cointegration is decided with Engle-Granger: OLS spread, then ADF on it against MacKinnon (2010) critical values (about -3.34 at 5%, not -2.86), because OLS fits the spread to look stationary. Code: `coint_test`, `mackinnon_coint_crit`.
 4. Use it to choose the holding period: a 14-day half-life is not a one-day trade.
 
 **Interview:** Correlation vs cointegration: explain the difference.
@@ -142,7 +143,7 @@ Correlation says two returns move together day by day. Cointegration says two pr
 ```python
 from qtmath.level05_time_series import half_life
 
-print(half_life(-0.05))          # 13.862943611198904
+print(half_life(-0.05))          # 13.51...
 ```
 
 ---
@@ -191,7 +192,7 @@ Quiz me on 5 time-series formulas from quant trading, one at a time:
 1. log returns and annualized volatility (sigma_day * sqrt(252))
 2. autocorrelation (momentum vs mean reversion)
 3. stationarity and the ADF test
-4. cointegration, spread and half-life (-ln 2 / lambda)
+4. cointegration, spread and half-life (-ln 2 / ln(1 + lambda))
 5. GARCH(1,1) and long-run variance omega / (1 - alpha - beta)
 Rules: ask ONE question, wait for my answer, then say if I am right,
 show the correct working, and ask the next one. Mix numeric questions
