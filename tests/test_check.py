@@ -48,6 +48,22 @@ def test_many_trials_downgrades_same_sharpe():
     assert many["min_track_record"] is None or many["min_track_record"] > one["min_track_record"]
 
 
+def test_drawdown_stats_and_year_format():
+    assert check._drawdown_stats(np.array([0.1, -0.2, 0.05])) == (0.19999999999999996, 2)
+    assert check._drawdown_stats(np.array([0.01, 0.01, 0.01])) == (0.0, 0)
+    assert check._drawdown_stats(np.zeros(3)) == (0.0, 0)
+    assert check._drawdown_stats(np.array([-0.5])) == (0.5, 1)
+    assert check._years(252, 252) == "1.0 years"
+    assert check._years(126, 252) == "126 periods"
+    assert check._years(1008, 252) == "4.0 years"
+
+
+def test_min_track_record_length_edges():
+    assert round(check.min_track_record_length(0.1, 0.0)) == 273
+    assert check.min_track_record_length(0.0, 0.0) is None
+    assert check.min_track_record_length(0.05, 0.1) is None
+
+
 def test_matches_level_modules():
     r = _drift()
     res = check_strategy(r)
