@@ -82,32 +82,35 @@ def black_scholes_put(S, K, r, sigma, T, q=0.0):
     return float(out) if np.ndim(out) == 0 else out
 
 
-def put_from_call(call, S, K, r, T):
-    """Put price from put-call parity, P = C - S + K exp(-rT).
+def put_from_call(call, S, K, r, T, q=0.0):
+    """Put price from put-call parity, P = C - S e^(-qT) + K exp(-rT).
+    q is a continuous dividend yield (Merton), default 0.
 
     >>> round(float(put_from_call(10.45, 100, 100, 0.05, 1)), 2)
     5.57
     """
     if np.any(np.asarray(call) < 0):
         raise ValueError("call price cannot be negative")
-    out = np.asarray(call, float) - S + K * np.exp(-np.asarray(r) * T)
+    out = np.asarray(call, float) - S * np.exp(-np.asarray(q, float) * T) + K * np.exp(-np.asarray(r) * T)
     return float(out) if np.ndim(out) == 0 else out
 
 
-def call_from_put(put, S, K, r, T):
-    """Call price from put-call parity, C = P + S - K exp(-rT).
+def call_from_put(put, S, K, r, T, q=0.0):
+    """Call price from put-call parity, C = P + S e^(-qT) - K exp(-rT).
+    q is a continuous dividend yield (Merton), default 0.
 
     >>> round(float(call_from_put(5.57, 100, 100, 0.05, 1)), 2)
     10.45
     """
     if np.any(np.asarray(put) < 0):
         raise ValueError("put price cannot be negative")
-    out = np.asarray(put, float) + S - K * np.exp(-np.asarray(r) * T)
+    out = np.asarray(put, float) + S * np.exp(-np.asarray(q, float) * T) - K * np.exp(-np.asarray(r) * T)
     return float(out) if np.ndim(out) == 0 else out
 
 
-def parity_gap(call, put, S, K, r, T):
-    """Arbitrage gap (C - P) - (S - K exp(-rT)). Zero means no arbitrage.
+def parity_gap(call, put, S, K, r, T, q=0.0):
+    """Arbitrage gap (C - P) - (S e^(-qT) - K exp(-rT)). Zero means no arbitrage.
+    q is a continuous dividend yield (Merton), default 0.
 
     Positive: calls rich vs puts (sell call, buy put, buy stock, borrow).
     Negative: calls cheap vs puts (buy call, sell put, short stock, lend).
@@ -116,7 +119,7 @@ def parity_gap(call, put, S, K, r, T):
     0.0
     """
     out = (np.asarray(call, float) - np.asarray(put, float)) - (
-        S - K * np.exp(-np.asarray(r) * T)
+        S * np.exp(-np.asarray(q, float) * T) - K * np.exp(-np.asarray(r) * T)
     )
     return float(out) if np.ndim(out) == 0 else out
 
@@ -139,7 +142,7 @@ def delta(S, K, r, sigma, T, kind: str = "call", q=0.0):
 
 
 def gamma(S, K, r, sigma, T, q=0.0):
-    """Gamma, d2V/dS2 = pdf(d1) / (S sigma sqrt(T)). Same for call and put.
+    """Gamma, d2V/dS2 = e^(-qT) pdf(d1) / (S sigma sqrt(T)). Same for call and put.
 
     >>> round(float(gamma(100, 100, 0.05, 0.2, 1)), 4)
     0.0188
@@ -151,7 +154,7 @@ def gamma(S, K, r, sigma, T, q=0.0):
 
 
 def vega(S, K, r, sigma, T, q=0.0):
-    """Vega, dV/dsigma = S pdf(d1) sqrt(T), per 1.00 of vol (divide by 100 for 1 vol point).
+    """Vega, dV/dsigma = S e^(-qT) pdf(d1) sqrt(T), per 1.00 of vol (divide by 100 for 1 vol point).
 
     >>> round(float(vega(100, 100, 0.05, 0.2, 1)), 2)
     37.52
