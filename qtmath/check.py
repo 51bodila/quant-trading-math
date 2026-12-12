@@ -111,7 +111,8 @@ def check_strategy(returns: Sequence[float], periods_per_year: float = 252,
             standard error of this series' Sharpe, 1/sqrt(n_obs - 1) per period, which is
             the spread of Sharpes from pure noise strategies of the same length.
         risk_free: annual risk-free rate (decimal), subtracted from returns.
-        confidence: confidence for VaR/ES and for the minimum track record length.
+        confidence: confidence for VaR/ES only. The minimum track record length is
+            measured at REAL_PROB (97.5%), the same bar as the verdict.
 
     Returns a dict with n_obs, ann_return, ann_vol, sharpe, sharpe_t, sharpe_p,
     psr, dsr (None if n_trials == 1), min_track_record, max_drawdown,
@@ -175,7 +176,7 @@ def check_strategy(returns: Sequence[float], periods_per_year: float = 252,
         bench_p = sr0_p
     else:
         bench_p = 0.0
-    mintrl = min_track_record_length(sr_p, bench_p, skew, kurt, confidence)
+    mintrl = min_track_record_length(sr_p, bench_p, skew, kurt, REAL_PROB)
 
     mdd, dd_len = _drawdown_stats(r)
     z = stats.norm.ppf(confidence)
@@ -309,7 +310,7 @@ def _format_report(res: dict) -> str:
         f"Return / Vol      {res['ann_return']:.1%} / {res['ann_vol']:.1%} per year",
         f"Sharpe            {res['sharpe']:.2f}  (t={res['sharpe_t']:.2f}, two-sided p={res['sharpe_p']:.3f})",
         f"PSR / DSR         {res['psr']:.0%} / {dsr}",
-        f"Min track record  {mt}",
+        f"Min track record  {mt} (measured at {REAL_PROB:.1%})",
         f"Max drawdown      {res['max_drawdown']:.1%}  (longest under water {res['longest_drawdown_periods']} periods)",
         f"VaR {c}           {res['var_historical']:.2%} hist / {res['var_parametric']:.2%} normal",
         f"ES  {c}           {res['es_historical']:.2%} hist / {res['es_parametric']:.2%} normal",
