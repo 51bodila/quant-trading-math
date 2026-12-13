@@ -178,10 +178,14 @@ def check_strategy(returns: Sequence[float], periods_per_year: float = 252,
     mintrl = min_track_record_length(sr_p, bench_p, skew, kurt, confidence)
 
     mdd, dd_len = _drawdown_stats(r)
-    z = stats.norm.ppf(confidence)
     hist_var = float(max(0.0, -np.quantile(r, 1.0 - confidence)))
-    tail = r[r <= -hist_var] if hist_var > 0 else r[:0]
-    hist_es = float(-tail.mean()) if tail.size else hist_var
+    # Average exactly the worst (1 - confidence) fraction of the sample.
+    # Only the needed share of the boundary return counts, even with ties.
+    tail_size = (1.0 - confidence) * n
+    boundary = math.ceil(tail_size) - 1
+    ordered = np.partition(r, boundary)
+    tail_sum = ordered[:boundary].sum() + (tail_size - boundary) * ordered[boundary]
+    hist_es = float(max(0.0, -tail_sum / tail_size))
     par_var = parametric_var(sd, 1.0, confidence)
     par_es = parametric_es(sd, 1.0, confidence)
 

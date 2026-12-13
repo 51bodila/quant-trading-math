@@ -78,6 +78,19 @@ def test_var_es_ordering_and_validation():
         check_strategy([0.01] * 20)  # zero volatility
 
 
+@pytest.mark.parametrize("returns, expected", [
+    ([-0.10] + [0.0] * 99, 0.02),                # zero VaR, one loss in the worst five
+    ([-0.10] + [-0.01] * 9 + [0.0] * 90, 0.028),  # four of nine tied returns
+    ([-0.10, -0.04] + [0.0] * 28, 0.08),         # worst 1.5 observations
+    ([-0.10] + [0.0] * 9, 0.10),                 # less than one observation
+    ([0.01, 0.02] * 10, 0.0),                    # no losses
+])
+def test_historical_es_uses_exact_tail_mass(returns, expected):
+    res = check_strategy(returns, confidence=0.95)
+    assert res["es_historical"] == pytest.approx(expected)
+    assert res["var_historical"] == pytest.approx(max(0.0, -np.quantile(returns, 0.05)))
+
+
 def test_short_sample_never_real():
     r = np.random.default_rng(5).normal(0.01, 0.01, 30)  # huge Sharpe, 30 obs
     assert check_strategy(r)["verdict"] != "edge looks real"
