@@ -306,6 +306,10 @@ def gamblers_ruin_unfair(start: int, target: int, p: float) -> float:
     if p == 1.0:
         return 1.0
     r = (1 - p) / p
+    if r > 1:
+        # same value rewritten with s = 1/r < 1 so r**target cannot overflow
+        s = p / (1 - p)
+        return float(s**(target - start) * (1 - s**start) / (1 - s**target))
     return float((1 - r**start) / (1 - r**target))
 
 

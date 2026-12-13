@@ -131,6 +131,17 @@ def test_unfair_game_is_worse():
     assert gamblers_ruin_unfair(100, 100, 0.5) == 1.0
 
 
+def test_unfair_game_large_target_does_not_overflow():
+    assert gamblers_ruin_unfair(10, 2000, 0.4) == 0.0  # exact ~1e-350 rounds to 0.0
+    assert gamblers_ruin_unfair(1800, 2000, 0.4) == pytest.approx(
+        6.049899898193749e-36, rel=1e-12)
+    assert gamblers_ruin_unfair(1990, 2000, 0.4) == pytest.approx(
+        1 - gamblers_ruin_unfair(10, 2000, 0.6), rel=1e-9)
+    r = 0.52 / 0.48
+    old = (1 - r**30) / (1 - r**100)
+    assert gamblers_ruin_unfair(30, 100, 0.48) == pytest.approx(old, rel=1e-12)
+
+
 def test_doubling_does_not_beat_fair_game():
     # bankroll 1023 survives 10 losses; ruin chance 1/1024; win +1 otherwise.
     ruin = doubling_strategy_ruin_probability(1023, 1.0, 0.5)
