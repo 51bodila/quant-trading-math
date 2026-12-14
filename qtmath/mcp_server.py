@@ -18,6 +18,7 @@ import math
 import re
 import sys
 import traceback
+from collections.abc import Iterator
 from typing import Any, Callable
 
 import numpy as np
@@ -157,6 +158,8 @@ def build_tools() -> dict[str, dict]:
 def to_jsonable(value: Any) -> Any:
     if isinstance(value, np.ndarray):
         return to_jsonable(value.tolist())
+    if isinstance(value, Iterator):
+        return to_jsonable(list(value))
     if isinstance(value, (np.floating, float)):
         f = float(value)
         return f if math.isfinite(f) else str(f)

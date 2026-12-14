@@ -74,3 +74,16 @@ def test_arrays_come_back_as_lists():
     res = mcp_server.call_tool(tools, "log_returns", {"prices": [100, 110, 99]})
     assert not res["isError"]
     assert len(json.loads(res["content"][0]["text"])) == 2
+
+
+def test_iterator_results_are_materialized():
+    # walk_forward_splits is exposed as a tool but returns a generator.
+    out = _session(INIT, READY,
+                   call(2, "walk_forward_splits", n=6, train_size=3, test_size=1))
+    result = out[2]["result"]
+    assert not result["isError"]
+    assert json.loads(result["content"][0]["text"]) == [
+        [[0, 1, 2], [3]],
+        [[1, 2, 3], [4]],
+        [[2, 3, 4], [5]],
+    ]
