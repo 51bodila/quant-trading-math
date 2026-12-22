@@ -145,7 +145,7 @@ def build_tools() -> dict[str, dict]:
                 "tool": {
                     "name": name,
                     "title": f"L{number} {title}: {name}",
-                    "description": f"[Level {number} · {title}] {doc}".strip(),
+                    "description": f"[Level {number} p {title}] {doc}".strip(),
                     "inputSchema": {"type": "object", "properties": props, "required": required},
                 },
             }
