@@ -143,6 +143,13 @@ def sharpe_t_stat_autocorr(returns: ArrayLike, max_lag: int | None = None) -> fl
     sd = r.std(ddof=1)
     if sd == 0:
         raise ValueError("returns have zero variance")
+    eta = math.sqrt(_bartlett_variance_ratio(r, max_lag))
+    return float(r.mean() / sd * math.sqrt(T) / eta)
+
+
+def _bartlett_variance_ratio(r: np.ndarray, max_lag: int | None = None) -> float:
+    """Long-run / one-period variance for nonconstant returns, with Bartlett weights."""
+    T = r.size
     q = int(T ** (1.0 / 3.0)) if max_lag is None else int(max_lag)
     if q < 0 or q >= T:
         raise ValueError("max_lag must be in [0, T-1]")
@@ -152,8 +159,7 @@ def sharpe_t_stat_autocorr(returns: ArrayLike, max_lag: int | None = None) -> fl
     for k in range(1, q + 1):
         rho = float(d[k:] @ d[:-k]) / denom
         acc += (1.0 - k / (q + 1.0)) * rho
-    eta = math.sqrt(max(1.0 + 2.0 * acc, 1e-12))
-    return float(r.mean() / sd * math.sqrt(T) / eta)
+    return max(1.0 + 2.0 * acc, 1e-12)
 
 
 def sharpe_p_value(sharpe: float, periods: float, two_sided: bool = True) -> float:

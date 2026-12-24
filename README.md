@@ -14,7 +14,7 @@
 ![Formulas](https://img.shields.io/badge/formulas-50-2563eb?style=flat-square)
 ![Functions](https://img.shields.io/badge/python_functions-152-2563eb?style=flat-square&logo=python&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP-150_tools-2563eb?style=flat-square)
-![Tests](https://img.shields.io/badge/tests-226_passing-1a7f37?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-239_passing-1a7f37?style=flat-square)
 ![Deps](https://img.shields.io/badge/deps-numpy_+_scipy-1F1E1D?style=flat-square)
 [![License](https://img.shields.io/badge/license-MIT-1F1E1D?style=flat-square)](LICENSE)
 
@@ -34,7 +34,7 @@
 - 🎯 **How interviews test it**, with the answer hidden until you click
 - 🐍 **A tested Python function** you can import into any trading system, backtester or bot
 
-Every number on the sheet is reproduced by a unit test. **226 tests, 152 functions, numpy + scipy only.**
+Every number on the sheet is reproduced by a unit test. **239 tests, 152 functions, numpy + scipy only.**
 
 🔌 **New: plug it into Claude, Cursor or Codex as an MCP server.** Your AI stops doing quant math in its head and calls 150 tested functions instead. [Set it up in 1 minute ↓](#-plug-it-into-your-ai-mcp)
 
@@ -68,7 +68,7 @@ qtmath-check my_returns.csv                 # you tested one idea
 qtmath-check my_returns.csv --trials 50     # you picked the best of 50 backtests
 ```
 
-You get: is the Sharpe significant, the Probabilistic and Deflated Sharpe (how much of it is luck after all the ideas you tried), how many years of data you need before it counts, max drawdown and time under water, VaR and ES, Kelly size, and one verdict: **edge looks real**, **promising but unproven** or **no evidence of edge**, with the reasons in plain English. Same strategy, same Sharpe 1.18: one idea tested → *promising but unproven*; best of 50 → *no evidence of edge*. [Full example →](examples/check_my_strategy.md)
+You get: is the Sharpe significant, the Probabilistic and Deflated Sharpe (how much of it is luck after all the ideas you tried), how many effective observations you need, max drawdown and time under water, VaR and ES, Kelly size, and one verdict: **edge looks real**, **promising but unproven** or **no evidence of edge**, with the reasons in plain English. Same strategy, same Sharpe 1.18: one idea tested → *promising but unproven*; best of 50 → *no evidence of edge*. [Full example →](examples/check_my_strategy.md)
 
 In Claude or Cursor with the MCP server connected, just say: *"check my strategy, here are my daily returns, I tried about 20 variations"*.
 
@@ -168,7 +168,7 @@ Clone https://github.com/51bodila/quant-trading-math, pip install it, read skill
 ```bash
 git clone https://github.com/51bodila/quant-trading-math && cd quant-trading-math
 pip install -e ".[dev]"
-pytest -q        # 226 passed
+pytest -q        # 239 passed
 ```
 
 ## 📚 Learn it free

@@ -13,7 +13,7 @@ Verdict rules (all constants are module level and documented here):
 
 * ``edge looks real``: Sharpe > 0, PSR(0) >= ``REAL_PROB`` (0.975), the deflated
   probability (DSR, or PSR when ``n_trials`` is 1) >= ``REAL_PROB``, at
-  least ``MIN_OBS`` (60) observations, and a track record at least as long as the
+  least ``MIN_OBS`` (60) effective observations, and a track record at least as long as the
   minimum track record length.
 * ``promising but unproven``: Sharpe > 0 and the deflated probability
   >= ``PROMISING_PROB`` (0.80), but the test above is not met.
@@ -37,7 +37,7 @@ from typing import Optional, Sequence
 import numpy as np
 from scipy import stats
 
-from .level02_statistics import sharpe_p_value, sharpe_t_stat
+from .level02_statistics import _bartlett_variance_ratio, sharpe_p_value, sharpe_t_stat
 from .level08_portfolio_risk import (
     annualize_sharpe,
     kelly_continuous,
@@ -93,6 +93,22 @@ def _drawdown_stats(r: np.ndarray) -> tuple[float, int]:
     return mdd, int(longest)
 
 
+def _inference_sample(r: np.ndarray) -> np.ndarray:
+    """Count exact repetitions of every row or the entire history once for inference."""
+    # Every change must fall on a block boundary for uniform row duplication.
+    # The gcd preserves ordinary ties, including runs of flat returns.
+    changes = np.flatnonzero(r[1:] != r[:-1]) + 1
+    copies = np.gcd.reduce(changes, initial=r.size)
+    sample = r[::copies]
+    # A repeated history must restart at the first value and divide the length.
+    n = sample.size
+    starts = np.flatnonzero(sample[1:n // 2 + 1] == sample[0]) + 1
+    for period in starts[n % starts == 0]:
+        if np.array_equal(sample[period:], sample[:-period]):
+            return sample[:period]
+    return sample
+
+
 def _years(n: float, ppy: float) -> str:
     y = n / ppy
     return f"{y:.1f} years" if y >= 1 else f"{n:.0f} periods"
@@ -108,16 +124,19 @@ def check_strategy(returns: Sequence[float], periods_per_year: float = 252,
         periods_per_year: 252 daily, 52 weekly, 12 monthly.
         n_trials: how many strategy variants/parameters you tried before picking this one.
         trials_sharpe_std: std of the ANNUALIZED Sharpe across your trials. Default: the
-            standard error of this series' Sharpe, 1/sqrt(n_obs - 1) per period, which is
+            standard error of this series' Sharpe, 1/sqrt(n_effective - 1) per period, which is
             the spread of Sharpes from pure noise strategies of the same length.
         risk_free: annual risk-free rate (decimal), subtracted from returns.
         confidence: confidence for VaR/ES and for the minimum track record length.
 
-    Returns a dict with n_obs, ann_return, ann_vol, sharpe, sharpe_t, sharpe_p,
+    Returns a dict with n_obs, n_effective, ann_return, ann_vol, sharpe, sharpe_t, sharpe_p,
     psr, dsr (None if n_trials == 1), min_track_record, max_drawdown,
     longest_drawdown_periods, var/es (historical and parametric, fractions of capital),
     skew, kurtosis (raw), kelly_full, kelly_half, verdict and reasons.
-    A statistical check only, never proof.
+    Risk and performance use the full path. For significance, count exact repeats
+    once and discount serial dependence using Level 2's Bartlett variance ratio.
+    Using this effective count for PSR and DSR is an approximation. Compare
+    min_track_record (in effective observations) with n_effective.
 
     >>> import numpy as np
     >>> rng = np.random.default_rng(0)
@@ -143,35 +162,40 @@ def check_strategy(returns: Sequence[float], periods_per_year: float = 252,
     n = int(r.size)
 
     rf_p = risk_free / ppy
-    ex = r - rf_p
     sd = float(np.std(r, ddof=1))
     if np.ptp(r) == 0:
         raise ValueError("zero volatility: Sharpe undefined")
-    sr_p = sharpe_ratio(r, rf_p)
-    sr_a = annualize_sharpe(sr_p, ppy)
-    t = float(sharpe_t_stat(sr_p, n))
-    p = sharpe_p_value(sr_p, n)
-    skew = float(stats.skew(r, bias=False)) if n > 2 else 0.0
-    kurt = float(stats.kurtosis(r, fisher=False, bias=False)) if n > 3 else 3.0
+    full_sr = sharpe_ratio(r, rf_p)
+    sr_a = annualize_sharpe(full_sr, ppy)
+    sample = _inference_sample(r)
+    # Never count negative autocorrelation as extra observations. Rounding
+    # down keeps the same integer count in the tests and both verdict gates.
+    ratio = max(1.0, _bartlett_variance_ratio(sample))
+    n_eff = max(2, math.floor(sample.size / ratio))
+    sr_p = sharpe_ratio(sample, rf_p) if sample.size < n else full_sr
+    t = float(sharpe_t_stat(sr_p, n_eff))
+    p = sharpe_p_value(sr_p, n_eff)
+    skew = float(stats.skew(sample, bias=False)) if sample.size > 2 else 0.0
+    kurt = float(stats.kurtosis(sample, fisher=False, bias=False)) if sample.size > 3 else 3.0
 
     def _psr(bench: float) -> float:
         try:
-            return probabilistic_sharpe_ratio(sr_p, bench, n, skew, kurt)
+            return probabilistic_sharpe_ratio(sr_p, bench, n_eff, skew, kurt)
         except ValueError:  # skew/kurtosis incompatible with SR: fall back to normal
-            return probabilistic_sharpe_ratio(sr_p, bench, n)
+            return probabilistic_sharpe_ratio(sr_p, bench, n_eff)
 
     psr = _psr(0.0)
     dsr = None
     sr0_a = 0.0
     if n_trials > 1:
-        sd_p = (1.0 / math.sqrt(n - 1) if trials_sharpe_std is None
+        sd_p = (1.0 / math.sqrt(n_eff - 1) if trials_sharpe_std is None
                 else trials_sharpe_std / math.sqrt(ppy))
         sr0_p = expected_max_sharpe(n_trials, sd_p)
         sr0_a = annualize_sharpe(sr0_p, ppy)
         try:
-            dsr = deflated_sharpe_ratio(sr_p, n_trials, sd_p, n, skew, kurt)
+            dsr = deflated_sharpe_ratio(sr_p, n_trials, sd_p, n_eff, skew, kurt)
         except ValueError:
-            dsr = deflated_sharpe_ratio(sr_p, n_trials, sd_p, n)
+            dsr = deflated_sharpe_ratio(sr_p, n_trials, sd_p, n_eff)
         bench_p = sr0_p
     else:
         bench_p = 0.0
@@ -196,8 +220,8 @@ def check_strategy(returns: Sequence[float], periods_per_year: float = 252,
 
     # ---- verdict
     gate = dsr if dsr is not None else psr
-    if (sr_p > 0 and psr >= REAL_PROB and gate >= REAL_PROB and n >= MIN_OBS
-            and mintrl is not None and mintrl <= n):
+    if (sr_p > 0 and psr >= REAL_PROB and gate >= REAL_PROB and n_eff >= MIN_OBS
+            and mintrl is not None and mintrl <= n_eff):
         verdict = VERDICTS[2]
     elif sr_p > 0 and gate >= PROMISING_PROB:
         verdict = VERDICTS[1]
@@ -213,22 +237,28 @@ def check_strategy(returns: Sequence[float], periods_per_year: float = 252,
         sig = "is" if p1 < SIGNIFICANCE else "is not"
         reasons = [f"Sharpe {sr_a:.2f} over {span} {sig} significant at "
                    f"{SIGNIFICANCE:.0%} (t={t:.1f}, one-sided p={p1:.3f})."]
+    if sample.size < n:
+        reasons.append(f"Exact repeats detected. Significance uses one copy ({sample.size} returns). "
+                       "Check the input dates for duplicates.")
+    if n_eff < sample.size:
+        reasons.append(f"Serial correlation reduces the sample to about {n_eff} effective observations.")
     reasons.append(f"Probabilistic Sharpe: {psr:.0%} chance the true Sharpe is above zero "
                    f"(need {REAL_PROB:.1%}).")
     if dsr is not None:
         reasons.append(f"After {n_trials} trials the luckiest worthless strategy would show a Sharpe "
                        f"near {sr0_a:.2f}; deflated probability is {dsr:.0%}.")
-    if n < MIN_OBS:
-        reasons.append(f"Only {n} observations; fewer than {MIN_OBS} can never count as a real edge.")
+    if n_eff < MIN_OBS:
+        reasons.append(f"Only {n_eff} effective observations. The verdict requires at least {MIN_OBS}.")
     if mintrl is None:
         reasons.append("Sharpe is not above the luck benchmark, so no track record length would be enough.")
-    elif mintrl > n:
-        reasons.append(f"You need about {_years(mintrl, ppy)} of data ({mintrl:.0f} periods) at this "
-                       f"Sharpe; you have {span}.")
+    elif mintrl > n_eff:
+        reasons.append(f"You need {math.ceil(mintrl)} effective observations at this Sharpe. "
+                       f"You have {n_eff}.")
     else:
-        reasons.append(f"Track record is long enough: about {mintrl:.0f} periods needed, you have {n}.")
+        reasons.append(f"Track record is long enough at {confidence:.1%} confidence. "
+                       f"You have {n_eff} effective observations and need {math.ceil(mintrl)}.")
     reasons.append(f"Max drawdown {mdd:.1%}; longest time under water {dd_len} periods.")
-    if kurt > 5 or skew < -1:
+    if (kurt > 5 or skew < -1) and par_var < hist_var:
         reasons.append(f"Fat left tail (skew {skew:.2f}, kurtosis {kurt:.1f}): normal VaR "
                        f"{par_var:.1%} understates the historical {hist_var:.1%}.")
     if kelly <= 0:
@@ -239,6 +269,7 @@ def check_strategy(returns: Sequence[float], periods_per_year: float = 252,
 
     return {
         "n_obs": n,
+        "n_effective": n_eff,
         "n_trials": n_trials,
         "ann_return": mu_a,
         "cagr": cagr,
@@ -305,11 +336,12 @@ def _read_series(path: str, column: Optional[str], prices: bool) -> np.ndarray:
 def _format_report(res: dict) -> str:
     c = f"{res['confidence']:.0%}"
     dsr = "n/a (1 trial)" if res["dsr"] is None else f"{res['dsr']:.0%}"
-    mt = "never at this Sharpe" if res["min_track_record"] is None else f"{res['min_track_record']:.0f} periods"
+    minimum = res["min_track_record"]
+    mt = "never at this Sharpe" if minimum is None else f"{math.ceil(minimum)} effective observations"
     lines = [
         f"Verdict: {res['verdict'].upper()}",
         "",
-        f"Observations      {res['n_obs']}   trials tried {res['n_trials']}",
+        f"Observations      {res['n_obs']}   effective {res['n_effective']}   trials tried {res['n_trials']}",
         f"Return / Vol      {res['ann_return']:.1%} / {res['ann_vol']:.1%} per year",
         f"Sharpe            {res['sharpe']:.2f}  (t={res['sharpe_t']:.2f}, two-sided p={res['sharpe_p']:.3f})",
         f"PSR / DSR         {res['psr']:.0%} / {dsr}",
